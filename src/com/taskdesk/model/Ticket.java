@@ -2,6 +2,7 @@
 package com.taskdesk.model;
 
 import java.time.LocalDateTime;
+import java.math.BigDecimal;
 
 public class Ticket {
 
@@ -13,7 +14,9 @@ public class Ticket {
     private String priority;
     private LocalDateTime createdAt;
     private Agent assignedAgent;
+    private BigDecimal estimatedCost;
 
+    // Constructor
     public Ticket(int id, String title, String description,
                   String status, String priority,
                   LocalDateTime createdAt, Agent assignedAgent) {
@@ -25,8 +28,10 @@ public class Ticket {
         this.priority = priority;
         this.createdAt = createdAt;
         this.assignedAgent = assignedAgent;
+        this.estimatedCost = BigDecimal.ZERO;
     }
 
+    // Getters
     public int getId() {
         return id;
     }
@@ -55,6 +60,11 @@ public class Ticket {
         return assignedAgent;
     }
 
+    public BigDecimal getEstimatedCost() {
+        return estimatedCost;
+    }
+
+    // Setters
     public void setTitle(String title) {
         this.title = title;
     }
@@ -73,5 +83,9 @@ public class Ticket {
 
     public void setAssignedAgent(Agent assignedAgent) {
         this.assignedAgent = assignedAgent;
+    }
+
+    public void setEstimatedCost(BigDecimal estimatedCost) {
+        this.estimatedCost = estimatedCost;
     }
 }

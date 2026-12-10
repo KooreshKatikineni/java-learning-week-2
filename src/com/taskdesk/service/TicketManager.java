@@ -10,11 +10,14 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
+import java.time.LocalDateTime;
+import java.math.BigDecimal;
 
 public class TicketManager {
 
     private List<Ticket> tickets = new ArrayList<>();
-
     private Map<Integer, Ticket> ticketMap = new HashMap<>();
 
     // Add ticket
@@ -37,24 +40,26 @@ public class TicketManager {
         return new ArrayList<>(tickets);
     }
 
-    // Find ticket by ID
-    public Ticket findById(int id) {
+    // Find ticket by ID using Optional
+    public Optional<Ticket> findById(int id) {
 
-        Ticket ticket = ticketMap.get(id);
+        return Optional.ofNullable(ticketMap.get(id));
+    }
 
-        if (ticket == null) {
-            throw new TicketNotFoundException(
-                    "Ticket not found with ID: " + id
-            );
-        }
+    // Get ticket or throw exception if not found
+    private Ticket getTicketOrThrow(int id) {
 
-        return ticket;
+        return findById(id).orElseThrow(() ->
+                new TicketNotFoundException(
+                        "Ticket not found with ID: " + id
+                )
+        );
     }
 
     // Update ticket status
     public void updateStatus(int id, String newStatus) {
 
-        Ticket ticket = findById(id);
+        Ticket ticket = getTicketOrThrow(id);
 
         String currentStatus = ticket.getStatus();
 
@@ -80,7 +85,7 @@ public class TicketManager {
     // Delete ticket
     public void deleteTicket(int id) {
 
-        Ticket ticket = findById(id);
+        Ticket ticket = getTicketOrThrow(id);
 
         ticketMap.remove(id);
         tickets.remove(ticket);
@@ -119,5 +124,59 @@ public class TicketManager {
         );
 
         return sortedTickets;
+    }
+
+    // Get HIGH priority tickets using filter()
+    public List<Ticket> getHighPriorityTickets() {
+
+        return tickets.stream()
+                .filter(ticket ->
+                        ticket.getPriority().equals("HIGH"))
+                .collect(Collectors.toList());
+    }
+
+    // Get ticket titles using map()
+    public List<String> getTicketTitles() {
+
+        return tickets.stream()
+                .map(Ticket::getTitle)
+                .collect(Collectors.toList());
+    }
+
+    // Sort tickets by title using sorted()
+    public List<Ticket> getTicketsSortedByTitle() {
+
+        return tickets.stream()
+                .sorted(Comparator.comparing(Ticket::getTitle))
+                .collect(Collectors.toList());
+    }
+
+    // Count OPEN tickets using count()
+    public long countOpenTickets() {
+
+        return tickets.stream()
+                .filter(ticket ->
+                        ticket.getStatus().equals("OPEN"))
+                .count();
+    }
+
+    // Get tickets created within a date range
+    public List<Ticket> getTicketsByDateRange(
+            LocalDateTime startDate,
+            LocalDateTime endDate) {
+
+        return tickets.stream()
+                .filter(ticket ->
+                        !ticket.getCreatedAt().isBefore(startDate)
+                                && !ticket.getCreatedAt().isAfter(endDate))
+                .collect(Collectors.toList());
+    }
+
+    // Calculate total estimated cost of all tickets
+    public BigDecimal getTotalEstimatedCost() {
+
+        return tickets.stream()
+                .map(Ticket::getEstimatedCost)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 }

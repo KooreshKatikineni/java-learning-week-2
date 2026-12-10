@@ -4,11 +4,12 @@ package com.taskdesk;
 import com.taskdesk.model.Agent;
 import com.taskdesk.model.Ticket;
 import com.taskdesk.service.TicketManager;
-import com.taskdesk.exception.TicketNotFoundException;
 import com.taskdesk.exception.InvalidTransitionException;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Optional;
+import java.math.BigDecimal;
 
 public class Main {
 
@@ -68,10 +69,16 @@ public class Main {
                 agent2
         );
 
-        // 3. Create TicketManager
+        // 3. Assign estimated costs BEFORE adding tickets
+        ticket1.setEstimatedCost(new BigDecimal("500.50"));
+        ticket2.setEstimatedCost(new BigDecimal("1200.75"));
+        ticket3.setEstimatedCost(new BigDecimal("800.25"));
+        ticket4.setEstimatedCost(new BigDecimal("300.00"));
+
+        // 4. Create TicketManager
         TicketManager manager = new TicketManager();
 
-        // 4. Add Tickets
+        // 5. Add Tickets
         System.out.println("\n--- ADD TICKETS ---");
 
         manager.addTicket(ticket1);
@@ -79,30 +86,35 @@ public class Main {
         manager.addTicket(ticket3);
         manager.addTicket(ticket4);
 
-        // 5. Display All Tickets
+        // 6. Display All Tickets
         System.out.println("\n--- ALL TICKETS ---");
 
-        System.out.println("Total Tickets: "
-                + manager.getAllTickets().size());
-
-        // 6. Find Ticket
-        System.out.println("\n--- FIND TICKET ---");
-
         System.out.println(
-                "Found Ticket: "
-                        + manager.findById(101).getTitle()
+                "Total Tickets: " + manager.getAllTickets().size()
         );
 
-        // 7. Update Ticket Status
+        // 7. Find Ticket using Optional
+        System.out.println("\n--- FIND TICKET ---");
+
+        Optional<Ticket> foundTicket = manager.findById(101);
+
+        foundTicket.ifPresent(ticket ->
+                System.out.println(
+                        "Found Ticket: " + ticket.getTitle()
+                )
+        );
+
+        // 8. Update Ticket Status
         System.out.println("\n--- UPDATE STATUS ---");
 
         try {
 
             manager.updateStatus(101, "IN_PROGRESS");
 
-            System.out.println(
-                    "Current Status: "
-                            + manager.findById(101).getStatus()
+            manager.findById(101).ifPresent(ticket ->
+                    System.out.println(
+                            "Current Status: " + ticket.getStatus()
+                    )
             );
 
             // Intentionally invalid transition
@@ -114,55 +126,98 @@ public class Main {
 
         }
 
-        // 8. Test Missing Ticket
-        System.out.println("\n--- MISSING TICKET TEST ---");
+        // 9. Test Optional with a missing ticket
+        System.out.println("\n--- OPTIONAL MISSING TICKET TEST ---");
 
-        try {
+        Optional<Ticket> missingTicket = manager.findById(999);
 
-            manager.findById(999);
+        System.out.println(
+                "Ticket 999 found? " + missingTicket.isPresent()
+        );
 
-        } catch (TicketNotFoundException e) {
+        String missingTitle = missingTicket
+                .map(Ticket::getTitle)
+                .orElse("Ticket not found");
 
-            System.out.println("Error: " + e.getMessage());
+        System.out.println(missingTitle);
 
-        }
-
-        // 9. Sort Tickets
+        // 10. Sort Tickets by Priority
         System.out.println("\n--- SORTED TICKETS ---");
 
         List<Ticket> sortedTickets =
                 manager.getTicketsSortedByPriority();
 
-        for (Ticket ticket : sortedTickets) {
+        sortedTickets.forEach(ticket ->
+                System.out.println(
+                        ticket.getPriority() + " - " +
+                                ticket.getTitle() + " - " +
+                                ticket.getCreatedAt()
+                )
+        );
 
-            System.out.println(
-                    ticket.getPriority()
-                            + " - "
-                            + ticket.getTitle()
-                            + " - "
-                            + ticket.getCreatedAt()
-            );
-        }
+        // 11. HIGH Priority Report
+        System.out.println("\n--- HIGH PRIORITY REPORT ---");
 
-        // 10. Delete Ticket
+        manager.getHighPriorityTickets().forEach(ticket ->
+                System.out.println(
+                        ticket.getId() + " - " + ticket.getTitle()
+                )
+        );
+
+        // 12. Ticket Titles
+        System.out.println("\n--- TICKET TITLES ---");
+
+        manager.getTicketTitles().forEach(System.out::println);
+
+        // 13. Sort Tickets by Title
+        System.out.println("\n--- SORTED BY TITLE ---");
+
+        manager.getTicketsSortedByTitle().forEach(ticket ->
+                System.out.println(ticket.getTitle())
+        );
+
+        // 14. Count OPEN Tickets
+        System.out.println("\n--- OPEN TICKET COUNT ---");
+
+        System.out.println(manager.countOpenTickets());
+
+        // 15. Calculate Total Estimated Cost
+        System.out.println("\n--- TOTAL ESTIMATED COST ---");
+
+        System.out.println(
+                manager.getTotalEstimatedCost()
+        );
+
+        // 16. Tickets by Date Range
+        System.out.println("\n--- TICKETS BY DATE RANGE ---");
+
+        LocalDateTime startDate =
+                LocalDateTime.of(2026, 12, 9, 9, 0);
+
+        LocalDateTime endDate =
+                LocalDateTime.of(2026, 12, 9, 11, 0);
+
+        manager.getTicketsByDateRange(startDate, endDate)
+                .forEach(ticket ->
+                        System.out.println(ticket.getTitle())
+                );
+
+        // 17. Delete Ticket
         System.out.println("\n--- DELETE TICKET ---");
 
         manager.deleteTicket(104);
 
         System.out.println(
-                "Remaining Tickets: "
-                        + manager.getAllTickets().size()
+                "Remaining Tickets: " +
+                        manager.getAllTickets().size()
         );
 
-        // 11. Verify Deleted Ticket
-        try {
+        // 18. Verify Deleted Ticket using Optional
+        System.out.println("\n--- VERIFY DELETED TICKET ---");
 
-            manager.findById(104);
-
-        } catch (TicketNotFoundException e) {
-
-            System.out.println("Verification: " + e.getMessage());
-
-        }
+        System.out.println(
+                "Ticket 104 exists? " +
+                        manager.findById(104).isPresent()
+        );
     }
 }
