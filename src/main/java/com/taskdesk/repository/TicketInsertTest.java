@@ -5,7 +5,7 @@ public class TicketInsertTest {
 
     public static void main(String[] args) {
 
-        TicketRepository repository = new TicketRepository();
+        JdbcTicketRepository repository = new JdbcTicketRepository();
 
         try {
 

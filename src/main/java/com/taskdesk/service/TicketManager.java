@@ -3,6 +3,7 @@ package com.taskdesk.service;
 
 import com.taskdesk.model.Ticket;
 import com.taskdesk.repository.TicketRepository;
+import com.taskdesk.repository.JdbcTicketRepository;
 import com.taskdesk.exception.TicketNotFoundException;
 import com.taskdesk.exception.InvalidTransitionException;
 
@@ -17,7 +18,17 @@ import java.math.BigDecimal;
 
 public class TicketManager {
 
-    private final TicketRepository repository = new TicketRepository();
+    private final TicketRepository repository;
+
+    // Default constructor: Uses PostgreSQL repository
+    public TicketManager() {
+        this.repository = new JdbcTicketRepository();
+    }
+
+    // Constructor injection: Allows us to pass a different repository
+    public TicketManager(TicketRepository repository) {
+        this.repository = repository;
+    }
 
     // Add ticket
     public void addTicket(Ticket ticket) {
@@ -131,14 +142,17 @@ public class TicketManager {
     // Sort tickets by priority and creation time
     public List<Ticket> getTicketsSortedByPriority() {
 
-        List<Ticket> sortedTickets = new ArrayList<>(getAllTickets());
+        List<Ticket> sortedTickets =
+                new ArrayList<>(getAllTickets());
 
         sortedTickets.sort(
                 Comparator.comparingInt(
                         (Ticket ticket) ->
                                 getPriorityRank(ticket.getPriority())
-                ).thenComparing(Ticket::getCreatedAt,
-                        Comparator.nullsLast(Comparator.naturalOrder()))
+                ).thenComparing(
+                        Ticket::getCreatedAt,
+                        Comparator.nullsLast(Comparator.naturalOrder())
+                )
         );
 
         return sortedTickets;
