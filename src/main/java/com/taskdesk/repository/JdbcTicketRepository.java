@@ -2,6 +2,7 @@
 package com.taskdesk.repository;
 
 import com.taskdesk.config.DBConnection;
+import com.taskdesk.model.Agent;
 import com.taskdesk.model.Ticket;
 
 import java.sql.Connection;
@@ -9,6 +10,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Timestamp;
+import java.sql.Types;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -21,8 +23,8 @@ public class JdbcTicketRepository implements TicketRepository {
 
         String sql = """
                 INSERT INTO tickets
-                (id, title, description, status, priority)
-                VALUES (?, ?, ?, ?, ?)
+                (id, title, description, status, priority, assigned_agent_id)
+                VALUES (?, ?, ?, ?, ?, ?)
                 """;
 
         try (Connection connection = DBConnection.getConnection();
@@ -34,15 +36,37 @@ public class JdbcTicketRepository implements TicketRepository {
             statement.setString(4, ticket.getStatus());
             statement.setString(5, ticket.getPriority());
 
+            if (ticket.getAssignedAgent() != null) {
+                statement.setInt(6, ticket.getAssignedAgent().getId());
+            } else {
+                statement.setNull(6, Types.INTEGER);
+            }
+
             statement.executeUpdate();
         }
     }
 
-    // READ: Get all tickets
+    // READ: Get all tickets with assigned agent details
     @Override
     public List<Ticket> findAll() throws SQLException {
 
-        String sql = "SELECT * FROM tickets ORDER BY id";
+        String sql = """
+                SELECT
+                    t.id,
+                    t.title,
+                    t.description,
+                    t.status,
+                    t.priority,
+                    t.created_at,
+                    a.id AS agent_id,
+                    a.name AS agent_name,
+                    a.email AS agent_email
+                FROM tickets t
+                LEFT JOIN agents a
+                    ON t.assigned_agent_id = a.id
+                ORDER BY t.id
+                """;
+
         List<Ticket> tickets = new ArrayList<>();
 
         try (Connection connection = DBConnection.getConnection();
@@ -61,7 +85,22 @@ public class JdbcTicketRepository implements TicketRepository {
     @Override
     public Optional<Ticket> findById(int id) throws SQLException {
 
-        String sql = "SELECT * FROM tickets WHERE id = ?";
+        String sql = """
+                SELECT
+                    t.id,
+                    t.title,
+                    t.description,
+                    t.status,
+                    t.priority,
+                    t.created_at,
+                    a.id AS agent_id,
+                    a.name AS agent_name,
+                    a.email AS agent_email
+                FROM tickets t
+                LEFT JOIN agents a
+                    ON t.assigned_agent_id = a.id
+                WHERE t.id = ?
+                """;
 
         try (Connection connection = DBConnection.getConnection();
              PreparedStatement statement = connection.prepareStatement(sql)) {
@@ -117,6 +156,18 @@ public class JdbcTicketRepository implements TicketRepository {
 
         Timestamp timestamp = resultSet.getTimestamp("created_at");
 
+        Agent assignedAgent = null;
+
+        int agentId = resultSet.getInt("agent_id");
+
+        if (!resultSet.wasNull()) {
+            assignedAgent = new Agent(
+                    agentId,
+                    resultSet.getString("agent_name"),
+                    resultSet.getString("agent_email")
+            );
+        }
+
         return new Ticket(
                 resultSet.getInt("id"),
                 resultSet.getString("title"),
@@ -124,7 +175,7 @@ public class JdbcTicketRepository implements TicketRepository {
                 resultSet.getString("status"),
                 resultSet.getString("priority"),
                 timestamp != null ? timestamp.toLocalDateTime() : null,
-                null
+                assignedAgent
         );
     }
 }
