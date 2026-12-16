@@ -9,8 +9,8 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.sql.Timestamp;
 import java.sql.Types;
+import java.sql.Timestamp;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -28,7 +28,8 @@ public class JdbcTicketRepository implements TicketRepository {
                 """;
 
         try (Connection connection = DBConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+             PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
 
             statement.setInt(1, ticket.getId());
             statement.setString(2, ticket.getTitle());
@@ -70,7 +71,8 @@ public class JdbcTicketRepository implements TicketRepository {
         List<Ticket> tickets = new ArrayList<>();
 
         try (Connection connection = DBConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql);
+             PreparedStatement statement =
+                     connection.prepareStatement(sql);
              ResultSet resultSet = statement.executeQuery()) {
 
             while (resultSet.next()) {
@@ -103,7 +105,8 @@ public class JdbcTicketRepository implements TicketRepository {
                 """;
 
         try (Connection connection = DBConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+             PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
 
             statement.setInt(1, id);
 
@@ -126,10 +129,34 @@ public class JdbcTicketRepository implements TicketRepository {
         String sql = "UPDATE tickets SET status = ? WHERE id = ?";
 
         try (Connection connection = DBConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+             PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
 
             statement.setString(1, newStatus);
             statement.setInt(2, id);
+
+            return statement.executeUpdate() > 0;
+        }
+    }
+
+    // UPDATE: Assign an agent using an existing connection
+    public boolean assignAgent(
+            Connection connection,
+            int ticketId,
+            int agentId
+    ) throws SQLException {
+
+        String sql = """
+                UPDATE tickets
+                SET assigned_agent_id = ?
+                WHERE id = ?
+                """;
+
+        try (PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
+
+            statement.setInt(1, agentId);
+            statement.setInt(2, ticketId);
 
             return statement.executeUpdate() > 0;
         }
@@ -142,7 +169,8 @@ public class JdbcTicketRepository implements TicketRepository {
         String sql = "DELETE FROM tickets WHERE id = ?";
 
         try (Connection connection = DBConnection.getConnection();
-             PreparedStatement statement = connection.prepareStatement(sql)) {
+             PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
 
             statement.setInt(1, id);
 

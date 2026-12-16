@@ -1,12 +1,16 @@
 
 package com.taskdesk.service;
 
+import com.taskdesk.config.DBConnection;
+import com.taskdesk.model.Comment;
 import com.taskdesk.model.Ticket;
 import com.taskdesk.repository.TicketRepository;
 import com.taskdesk.repository.JdbcTicketRepository;
+import com.taskdesk.repository.JdbcCommentRepository;
 import com.taskdesk.exception.TicketNotFoundException;
 import com.taskdesk.exception.InvalidTransitionException;
 
+import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Comparator;
@@ -121,6 +125,73 @@ public class TicketManager {
 
         } catch (SQLException e) {
             throw new RuntimeException("Unable to delete ticket", e);
+        }
+    }
+
+    // Assign an agent and add a system comment in one transaction
+    public void assignAndComment(
+            int ticketId,
+            int agentId,
+            String commentText
+    ) {
+
+        JdbcTicketRepository ticketRepository =
+                new JdbcTicketRepository();
+
+        JdbcCommentRepository commentRepository =
+                new JdbcCommentRepository();
+
+        try (Connection connection = DBConnection.getConnection()) {
+
+            // Start transaction
+            connection.setAutoCommit(false);
+
+            try {
+
+                // Step 1: Assign agent to ticket
+                boolean updated = ticketRepository.assignAgent(
+                        connection,
+                        ticketId,
+                        agentId
+                );
+
+                if (!updated) {
+                    throw new TicketNotFoundException(
+                            "Ticket not found with ID: " + ticketId
+                    );
+                }
+
+                // Step 2: Insert system comment
+                Comment comment = new Comment(
+                        0,
+                        ticketId,
+                        commentText,
+                        LocalDateTime.now()
+                );
+
+                commentRepository.save(connection, comment);
+
+                // Step 3: Commit both operations
+                connection.commit();
+
+                System.out.println(
+                        "Agent assigned and comment added successfully!"
+                );
+
+            } catch (SQLException | RuntimeException e) {
+
+                // If either operation fails, undo both operations
+                connection.rollback();
+
+                throw e;
+            }
+
+        } catch (SQLException e) {
+
+            throw new RuntimeException(
+                    "Unable to assign agent and add comment",
+                    e
+            );
         }
     }
 
